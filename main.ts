@@ -1,15 +1,16 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// DEAD SHELTER — entrypoint for the "Make the best survival game" bounty.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// The game itself is the game/ folder next to this file: plain static files
+// (game/index.html plus game/game.js, no library, no build step, no network
+// request) that any desktop browser can open offline. This program is the
+// courier, not the game: it carries game/ and the maker's screenshots/ into
+// the output directory and writes the dossier the judges read, using the
+// vendored make.fun library below. After a clean run it also prints a short
+// manifest of what was handed in, so a human skimming the log can see the
+// entry's shape at a glance.
+//
+// Play it locally with `node serve.ts`, then open http://localhost:8080.
+// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -50,6 +51,30 @@ try {
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
+
+// A manifest of the hand-in, printed only when the dossier was written: one
+// line per file copied, with its size, and a closing total. It reads the
+// output directory back rather than trusting the copies above, so what it
+// lists is what the judges will actually find.
+function printEntrySummary(root: string): void {
+  const lines: string[] = [];
+  let totalBytes = 0;
+  const walk = (dir: string, shown: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path, `${shown}${entry.name}/`);
+      else {
+        const size = lstatSync(path).size;
+        totalBytes += size;
+        lines.push(`  ${shown}${entry.name} (${size.toLocaleString('en-US')} bytes)`);
+      }
+    }
+  };
+  walk(root, '');
+  console.log(`DEAD SHELTER handed in: ${lines.length} files, ${totalBytes.toLocaleString('en-US')} bytes in all`);
+  for (const line of lines) console.log(line);
+}
+if (process.exitCode !== 1) printEntrySummary(out);
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
