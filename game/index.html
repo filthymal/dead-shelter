@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAD SHELTER — Zombie Survival</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0b0e11; color:#e8e6df; font-family:'Segoe UI', Arial, sans-serif; overflow:hidden; user-select:none; }
+  #wrap { width:1280px; margin:0 auto; }
+  #hud { display:flex; gap:18px; align-items:center; padding:8px 12px; background:#151a1f; border-bottom:2px solid #2a3238; font-size:15px; flex-wrap:wrap; }
+  .bar { width:170px; height:14px; background:#2a2f33; border-radius:7px; overflow:hidden; display:inline-block; vertical-align:middle; }
+  .bar > div { height:100%; transition:width .15s; }
+  #hpfill { background:#d64541; width:100%; }
+  #foodfill { background:#e8a33d; width:100%; }
+  .res { font-weight:600; }
+  #phase { font-weight:700; letter-spacing:.5px; }
+  #craftbar { display:flex; gap:8px; padding:8px 12px; background:#11151a; border-bottom:2px solid #2a3238; flex-wrap:wrap; }
+  .craft { background:#1e262d; border:1px solid #3a454e; color:#e8e6df; padding:7px 10px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .craft:hover { background:#28323a; }
+  .craft.sel { border-color:#ffd34d; background:#33302a; box-shadow:0 0 0 1px #ffd34d inset; }
+  .craft:disabled { opacity:.45; cursor:not-allowed; }
+  .craft b { color:#ffd34d; }
+  canvas { display:block; background:#23351f; cursor:crosshair; }
+  #overlay { position:fixed; inset:0; background:rgba(5,8,10,.82); display:flex; align-items:center; justify-content:center; z-index:10; }
+  #overlay .box { text-align:center; max-width:640px; padding:32px; background:#151a1f; border:1px solid #3a454e; border-radius:14px; }
+  #overlay h1 { font-size:40px; color:#d64541; letter-spacing:2px; margin-bottom:10px; }
+  #overlay h2 { font-size:17px; color:#ffd34d; margin-bottom:14px; font-weight:600; }
+  #overlay p { line-height:1.55; color:#c9c6bb; font-size:14.5px; text-align:left; }
+  #overlay button { margin-top:20px; background:#d64541; color:#fff; border:0; padding:12px 34px; font-size:17px; border-radius:9px; cursor:pointer; font-weight:700; }
+  #overlay button:hover { background:#b93733; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <span>❤️ <span class="bar"><div id="hpfill"></div></span> <span id="hptext">100</span></span>
+    <span>🍖 <span class="bar"><div id="foodfill"></div></span> <span id="foodtext">100</span></span>
+    <span class="res">🪵 <span id="wood">0</span></span>
+    <span class="res">🪨 <span id="stone">0</span></span>
+    <span class="res">🫐 <span id="berries">0</span></span>
+    <span id="phase">☀️ DAY 1</span>
+    <span id="clock"></span>
+    <span>🧟 Kills: <b id="kills">0</b></span>
+    <span>🏕️ Nights survived: <b id="nights">0</b></span>
+    <span id="weapon"></span>
+  </div>
+  <div id="craftbar">
+    <button class="craft" data-build="wall">1 🧱 Wall — <b>5 🪵</b></button>
+    <button class="craft" data-build="trap">2 🪤 Spike Trap — <b>4 🪵 2 🪨</b></button>
+    <button class="craft" data-build="fire">3 🔥 Campfire — <b>8 🪵 4 🪨</b></button>
+    <button class="craft" data-craft="spear">4 🔱 Stone Spear — <b>10 🪵 8 🪨</b></button>
+    <button class="craft" data-craft="bow">5 🏹 Bow — <b>12 🪵 6 🪨</b></button>
+    <button class="craft" id="eatbtn">F 🫐 Eat berries (+25 🍖)</button>
+    <span style="align-self:center;color:#9aa3ab;font-size:13px">WASD move · Mouse aim · Click attack · 1-3 select building, click ground to place · ESC cancel</span>
+  </div>
+  <canvas id="game" width="1280" height="720"></canvas>
+</div>
+
+<div id="overlay">
+  <div class="box">
+    <h1>🧟 DEAD SHELTER</h1>
+    <h2>Build by day. Survive by night.</h2>
+    <p>
+      The horde comes when the sun goes down. Chop trees 🪵, mine rocks 🪨 and pick berries 🫐 while it's light.
+      Craft a <b>shelter</b>: raise <b>walls</b> to block the horde, lay <b>spike traps</b> to shred them, keep a
+      <b>campfire</b> burning to heal — and forge a <b>stone spear</b> or a <b>bow</b> to fight back.<br><br>
+      🎮 <b>WASD</b> move · <b>Mouse</b> aim · <b>Click</b> attack / harvest · <b>1–3</b> pick a building, click to place ·
+      <b>4–5</b> craft weapons · <b>F</b> eat berries. Don't starve. Don't get bitten. How many nights can you last?
+    </p>
+    <button id="startbtn">▶ START SURVIVING</button>
+  </div>
+</div>
+
+<div id="gameover" class="hidden" style="position:fixed;inset:0;background:rgba(5,8,10,.85);display:flex;align-items:center;justify-content:center;z-index:10">
+  <div class="box" style="text-align:center;padding:32px;background:#151a1f;border:1px solid #3a454e;border-radius:14px">
+    <h1 style="font-size:38px;color:#d64541">💀 YOU DIED</h1>
+    <p id="finalstats" style="margin:14px 0;color:#c9c6bb"></p>
+    <button id="restartbtn" style="background:#d64541;color:#fff;border:0;padding:12px 34px;font-size:17px;border-radius:9px;cursor:pointer;font-weight:700">↻ TRY AGAIN</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
